@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>RTDB Test</title>
+</head>
+
+<body>
+    <h1>RTDB Test</h1>
+    <div id="status">Testing...</div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, get } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Config from user's file
+        const firebaseConfig = {
+            apiKey: "AIzaSyDv8HE3Ixj52hgdeW8A8bmr0SkkNCsfdkA",
+            authDomain: "fir-realtimeweb-8ce12.firebaseapp.com",
+            databaseURL: "https://fir-realtimeweb-8ce12.firebaseio.com",
+            projectId: "fir-realtimeweb-8ce12",
+            storageBucket: "fir-realtimeweb-8ce12.firebasestorage.app",
+            messagingSenderId: "711975625932",
+            appId: "1:711975625932:web:ea6327ae41a98573ab8e69"
+        };
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            const db = getDatabase(app);
+            const testRef = ref(db, 'test_connection');
+
+            set(testRef, {
+                connected: true,
+                timestamp: Date.now()
+            }).then(() => {
+                document.getElementById('status').textContent = 'SUCCESS: Connected and wrote to RTDB';
+                console.log('RTDB Success');
+            }).catch((error) => {
+                document.getElementById('status').textContent = 'ERROR: ' + error.message;
+                console.error('RTDB Error', error);
+            });
+        } catch (e) {
+            document.getElementById('status').textContent = 'INIT ERROR: ' + e.message;
+            console.error(e);
+        }
+    </script>
+</body>
+
+</html>

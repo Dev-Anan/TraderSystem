@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Journal - Professional</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <h1>📊 สมุดบันทึกการเทรด</h1>
+            <div class="user-section">
+                <span id="userEmail"></span>
+                <button id="logoutBtn" class="btn-secondary">ออกจากระบบ</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-card">
+            <h2>ยินดีต้อนรับสู่สมุดบันทึกการเทรด</h2>
+            <p>ติดตาม วิเคราะห์ และพัฒนาผลงานการเทรดของคุณ</p>
+            <button id="loginBtn" class="btn-primary">
+                <svg width="18" height="18" viewBox="0 0 18 18">
+                    <path fill="#4285F4"
+                        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" />
+                    <path fill="#34A853"
+                        d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z" />
+                    <path fill="#FBBC05"
+                        d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.175 0 7.55 0 9s.348 2.825.957 4.039l3.007-2.332z" />
+                    <path fill="#EA4335"
+                        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.163 6.656 3.58 9 3.58z" />
+                </svg>
+                Sign in with Google
+            </button>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="appScreen" class="app-screen" style="display: none;">
+        <!-- Dashboard -->
+        <section class="dashboard">
+            <div class="container">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">กำไร/ขาดทุนรวม</div>
+                        <div class="stat-value" id="totalPnL">+0.00</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">อัตราชนะ</div>
+                        <div class="stat-value" id="winRate">0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">จำนวนเทรดทั้งหมด</div>
+                        <div class="stat-value" id="totalTrades">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">เทรดที่กำลังดำเนินการ</div>
+                        <div class="stat-value" id="activeTrades">0</div>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="newTradeBtn" class="btn-primary btn-large">
+                        ➕ บันทึกเทรดใหม่
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Trade List -->
+        <section class="trade-list-section">
+            <div class="container">
+                <div class="section-header">
+                    <h2>เทรดล่าสุด</h2>
+                    <div class="filters">
+                        <select id="statusFilter" class="filter-select">
+                            <option value="">สถานะทั้งหมด</option>
+                            <option value="planning">กำลังวางแผน</option>
+                            <option value="active">กำลังเทรด</option>
+                            <option value="closed">ปิดแล้ว</option>
+                        </select>
+                        <select id="setupFilter" class="filter-select">
+                            <option value="">Setup ทั้งหมด</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="tradeList" class="trade-list">
+                    <!-- Trades will be loaded here -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- New Trade Modal -->
+    <div id="tradeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">บันทึกเทรดใหม่</h2>
+                <button class="modal-close" id="closeModal">&times;</button>
+            </div>
+
+            <!-- Step Indicator -->
+            <div class="steps">
+                <div class="step active" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-label">ก่อนเทรด</div>
+                </div>
+                <div class="step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-label">ขณะเทรด</div>
+                </div>
+                <div class="step" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-label">ทบทวน</div>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <!-- Step 1: Pre-Trade Planning -->
+                <div id="step1" class="step-content active">
+                    <h3>วางแผนก่อนเทรด</h3>
+
+                    <div class="form-group">
+                        <label>คู่เงิน/สินทรัพย์ *</label>
+                        <input type="text" id="symbol" placeholder="EUR/USD, GBP/JPY, BTC/USDT" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>ทิศทาง *</label>
+                        <select id="direction" required>
+                            <option value="">เลือกทิศทาง</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Setup Type *</label>
+                            <select id="setupType" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Timeframe *</label>
+                            <select id="timeframe" required></select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Entry Price *</label>
+                            <input type="number" id="entryPlan" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Stop Loss *</label>
+                            <input type="number" id="stopLoss" step="0.01" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Take Profit 1 *</label>
+                            <input type="number" id="takeProfit1" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Take Profit 2</label>
+                            <input type="number" id="takeProfit2" step="0.01">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Position Size</label>
+                            <input type="number" id="positionSize" step="0.001" placeholder="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label>Risk Amount</label>
+                            <input type="number" id="riskAmount" step="0.01" placeholder="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Market Analysis</label>
+                        <textarea id="marketAnalysis" rows="3"
+                            placeholder="Trend, support/resistance, sentiment..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Trade Rationale</label>
+                        <textarea id="tradeRationale" rows="3" placeholder="Why are you taking this trade?"></textarea>
+                    </div>
+
+                    <div class="calculated-info">
+                        <div class="info-item">
+                            <span>R/R Ratio:</span>
+                            <strong id="rrRatio">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: During Trade -->
+                <div id="step2" class="step-content">
+                    <h3>During Trade</h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Actual Entry Price *</label>
+                            <input type="number" id="actualEntry" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Entry Time</label>
+                            <input type="datetime-local" id="entryTime">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Emotion During Trade</label>
+                        <select id="emotionDuring"></select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Trade Notes</label>
+                        <textarea id="tradeNotes" rows="4" placeholder="What's happening? Any adjustments?"></textarea>
+                    </div>
+                </div>
+
+                <!-- Step 3: Post-Trade Review -->
+                <div id="step3" class="step-content">
+                    <h3>Post-Trade Review</h3>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Exit Price *</label>
+                            <input type="number" id="exitPrice" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Exit Time</label>
+                            <input type="datetime-local" id="exitTime">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Exit Reason *</label>
+                        <select id="exitReason" required></select>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>P&L Amount</label>
+                            <input type="number" id="pnlAmount" step="0.01" placeholder="Auto-calculated">
+                        </div>
+                        <div class="form-group">
+                            <label>P&L %</label>
+                            <input type="number" id="pnlPercent" step="0.01" placeholder="Auto-calculated">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>What Went Well?</label>
+                        <textarea id="whatWentWell" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>What to Improve?</label>
+                        <textarea id="whatToImprove" rows="3"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Lessons Learned</label>
+                        <textarea id="lessonsLearned" rows="3"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="prevStepBtn" class="btn-secondary" style="display: none;">← Previous</button>
+                <button id="nextStepBtn" class="btn-primary">Next →</button>
+                <button id="saveTradeBtn" class="btn-primary" style="display: none;">Save Trade</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/app-v2.js"></script>
+</body>
+
+</html>

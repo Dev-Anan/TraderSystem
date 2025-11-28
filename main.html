@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@100..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <title>Quote App - Apps Script</title>
+  <style>
+    /* =================================================================
+       SECTION 1: CSS VARIABLES & RESET
+       ================================================================= */
+    :root {
+      /* General System Colors & Dimensions */
+      --ios-blue: #007aff;
+      --system-gray: #e5e5ea;
+      --system-background: #f0f2f5;
+      --border-color: #e3e3e8;
+      --border-width: 1px;
+
+      /* Component Dimensions */
+      --card-radius: 16px;
+      --modal-radius: 25px;
+      --soft-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+      /* Category Colors (Background Tint / Border Color) */
+      --color-ชีวิต-tint: rgba(217, 229, 255, 0.2);
+      /* ฟ้าอ่อน */
+      --color-เทรด-tint: rgba(255, 230, 204, 0.2);
+      /* ส้มอ่อน */
+      --color-พัฒนาตนเอง-tint: rgba(224, 255, 224, 0.2);
+      /* เขียวอ่อน */
+      --color-พัฒนาทักษะ-tint: rgba(255, 224, 255, 0.2);
+      /* ชมพูม่วงอ่อน */
+      --color-default-tint: rgba(255, 255, 255, 0.2);
+      /* ขาว */
+
+      /* Category Active Filter Colors (Solid) */
+      --filter-active-all: var(--system-gray);
+      --filter-active-ชีวิต: #a4c0ff;
+      --filter-active-เทรด: #ffd899;
+      --filter-active-พัฒนาตนเอง: #b0ffb0;
+      --filter-active-พัฒนาทักษะ: #ffb0ff;
+    }
+
+    /* =================================================================
+   SECTION 1.5: HAMBURGER MENU & TOGGLE
+   ================================================================= */
+
+    /* ปุ่ม Hamburger: แสดงเฉพาะบนมือถือ */
+    .menu-toggle {
+      display: none;
+      /* ซ่อนไว้เป็นค่าเริ่มต้น */
+      background: none;
+      border: none;
+      font-size: 1.5em;
+      color: var(--ios-blue);
+      /* ใช้สีเดียวกับลิงก์ */
+      cursor: pointer;
+      padding: 10px;
+      z-index: 1000;
+    }
+
+    /* เมนูสำหรับมือถือ: สไตล์ลิสต์และซ่อนไว้ */
+    #mobile-menu-list {
+      display: none;
+      /* 📌 ซ่อนเมนูไว้ก่อน */
+      /* ถ้าเมนูเป็นแบบวางทับหน้าจอ (Overlay) */
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      background-color: var(--system-background);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+      padding-top: 60px;
+      /* เว้นที่ว่างให้ Header */
+    }
+
+    /* คลาสที่จะถูกเพิ่มเมื่อเมนูถูกเปิด */
+    #mobile-menu-list.is-open {
+      display: block;
+      /* 📌 แสดงเมนู */
+    }
+
+
+    /* Media Query: แสดง Hamburger และซ่อนเมนูหลักบนมือถือ (< 600px) */
+    @media (max-width: 599px) {
+      .menu-toggle {
+        display: block;
+        /* แสดงปุ่ม Hamburger */
+      }
+
+      /* หากคุณมีเมนูหลักที่ไม่ใช่ #mobile-menu-list ให้ซ่อนมันไว้ */
+      /* .desktop-menu-list { display: none; } */
+    }
+
+    /* =================================================================
+       SECTION 2: BASE STYLES & LAYOUT
+       ================================================================= */
+    body {
+      /* Font Family */
+      font-family: "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+      font-size: 1.1rem;
+      /* Base size */
+      color: #000;
+      margin: 0;
+      padding: 0;
+
+      /* Background */
+      background-image: url('https://images.unsplash.com/photo-1752377005210-c9bf1f56a609?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=3387');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      background-color: var(--system-background);
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 20px 10px 50px 10px;
+    }
+
+    /* HEADER */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+
+    .app-header h1 {
+      font-size: 2em;
+      font-weight: 700;
+      margin: 0;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    /* GRID LAYOUT (Default: 1 Column) */
+    .grid-container {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(1, 1fr);
+    }
+
+    /* =================================================================
+       SECTION 3: CARD STYLES (Glassmorphism)
+       ================================================================= */
+
+
+    /* =================================================================
+   SECTION 3: CARD STYLES
+   ================================================================= */
+    .card {
+      background: #fff;
+      /* ค่าเดิม */
+      border-radius: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+
+      /* 📌 เพิ่มคุณสมบัติ Glassmorphism */
+      background: rgba(255, 255, 255, 0.15);
+      /* พื้นหลังโปร่งใสเล็กน้อย */
+      backdrop-filter: blur(10px);
+      /* เบลอพื้นหลังที่อยู่ด้านหลัง */
+      -webkit-backdrop-filter: blur(10px);
+      /* สำหรับ Safari */
+
+      /* Layout */
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: 300px;
+      overflow: hidden;
+
+      /* ปรับขอบและเงาให้เข้ากับธีมแก้ว */
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+      /* เพิ่มเงาให้ดูมีมิติ */
+      /
+    }
+
+    /* เพิ่ม Interactive Effect (optional) */
+    .card:hover {
+      transform: translateY(-2px);
+      /* ยก Card ขึ้นเล็กน้อย */
+      box-shadow: 0 12px 20px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease-in-out;
+    }
+
+    /* Dynamic Border Colors based on Category */
+    .card.ชีวิต {
+      border-color: var(--color-ชีวิต-tint);
+    }
+
+    .card.เทรด {
+      border-color: var(--color-เทรด-tint);
+    }
+
+    .card.พัฒนาตนเอง {
+      border-color: var(--color-พัฒนาตนเอง-tint);
+    }
+
+    .card.พัฒนาทักษะ {
+      border-color: var(--color-พัฒนาทักษะ-tint);
+    }
+
+    @keyframes electric-border {
+
+      /* 0% และ 100% เชื่อมต่อกันอย่างราบรื่น */
+      0% {
+        /* เริ่มต้นที่มุมบนซ้าย */
+        background-position: 0% 0%;
+      }
+
+      /* เคลื่อนที่ไปตามมุมต่างๆ */
+      25% {
+        background-position: 100% 0%;
+      }
+
+      50% {
+        background-position: 100% 100%;
+      }
+
+      75% {
+        background-position: 0% 100%;
+      }
+
+      100% {
+        /* วนกลับมาที่เริ่มต้น */
+        background-position: 0% 0%;
+      }
+    }
+
+
+    /* QUOTE TEXT */
+    .quote-text {
+      font-size: 1.5em;
+      font-weight: 500;
+      line-height: 1.5;
+      color: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      margin: 0 0 10px 0;
+      flex-grow: 1;
+      overflow: hidden;
+    }
+
+    /* METADATA (Profile/Timestamp) */
+    .metadata {
+      font-size: 0.95em;
+      color: #6c6c6c;
+      flex-shrink: 0;
+      margin-bottom: 15px;
+      display: flex;
+      align-items: flex-start;
+    }
+
+    .profile-icon {
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      margin-right: 10px;
+      flex-shrink: 0;
+      border: 2px solid var(--system-gray);
+      background-size: cover;
+      background-position: center;
+      background-color: var(--system-gray);
+      background-image: url('URL_ของรูปภาพเริ่มต้น_หรือ_รูปโปรไฟล์.png');
+    }
+
+    /* Profile Icon Border Colors and Images */
+    .card.ชีวิต .profile-icon {
+      border-color: var(--ios-blue);
+      background-image: url('https://plus.unsplash.com/premium_photo-1681487870238-4a2dfddc6bcb?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=3500');
+    }
+
+    .card.เทรด .profile-icon {
+      border-color: #ff9900;
+      /* Orange */
+      background-image: url('https://images.unsplash.com/photo-1591696205602-2f950c417cb9?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=2070');
+    }
+
+    .card.พัฒนาตนเอง .profile-icon {
+      border-color: #33cc33;
+      /* Green */
+      background-image: url('https://plus.unsplash.com/premium_photo-1682023585957-f191203ab239?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1084');
+    }
+
+    .card.พัฒนาทักษะ .profile-icon {
+      border-color: #cc00cc;
+      /* Purple */
+      background-image: url('https://plus.unsplash.com/premium_photo-1681487769650-a0c3fbaed85a?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=2155');
+    }
+
+    /* Header Text */
+    .header-text-group {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+      flex-grow: 1;
+    }
+
+    .header-top-line {
+      display: flex;
+      align-items: center;
+      font-weight: 600;
+      color: #000;
+      font-size: 1em;
+    }
+
+    .timestamp-text {
+      font-size: 0.85em;
+      color: #999;
+      margin: 0;
+    }
+
+    /* TAGS */
+    .tags {
+      margin-top: 5px;
+      margin-bottom: 10px;
+      font-size: 0.85em;
+      opacity: 0.7;
+    }
+
+    .tags span {
+      margin-right: 5px;
+      display: inline-block;
+      color: #6c6c6c;
+    }
+
+    /* ACTION BAR */
+    .action-bar {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-top: 10px;
+      margin-top: auto;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .action-btn {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      color: #6c6c6c;
+      font-size: 0.9em;
+      transition: color 0.2s;
+    }
+
+    .action-btn:hover {
+      color: #000;
+    }
+
+    .like-icon {
+      /* ใช้คลาส fa ที่โหลดมา */
+      margin-right: 5px;
+      font-size: 1.2em;
+      transition: color 0.2s, transform 0.2s;
+      color: #6c6c6c;
+      /* สีเทาเริ่มต้น */
+    }
+
+    .like-icon.liked {
+      /* color: var(--ios-blue); */
+      color: #ff3b30;
+    }
+
+    /* EDIT/DELETE OPTIONS MENU */
+    .edit-btn-top-container {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 5;
+    }
+
+    .edit-btn-top {
+      position: static;
+      cursor: pointer;
+      font-size: 24px;
+      padding: 5px;
+      color: #000;
+      background: none;
+      border: none;
+      opacity: 0.6;
+      transition: opacity 0.2s;
+    }
+
+    .edit-btn-top:hover {
+      opacity: 1;
+    }
+
+    .options-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      background-color: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      z-index: 10;
+      width: 120px;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s, visibility 0.2s;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .options-menu.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .options-menu button {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      background: none;
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .options-menu button:hover {
+      background-color: #f0f0f0;
+    }
+
+    .options-menu button.delete {
+      color: red;
+    }
+
+    /* =================================================================
+   SECTION 3.5: LIKE ANIMATION
+   ================================================================= */
+    @keyframes heart-pulse {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      25% {
+        transform: scale(1.3);
+        /* ขยายใหญ่ขึ้น */
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.1);
+        /* ย่อลงเล็กน้อย */
+        opacity: 1;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* คลาสที่ใช้เรียกแอนิเมชัน */
+    .like-icon.liked-animation {
+      animation: heart-pulse 0.4s ease-out;
+      /* เล่นแอนิเมชัน 0.4 วินาที */
+    }
+
+    /* =================================================================
+       SECTION 4: PRELOADER & SKELETON
+       ================================================================= */
+    /* Preloader */
+    .preloader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 999999999;
+      width: 100%;
+      height: 100%;
+      background-color: #fff;
+      overflow: hidden;
+    }
+
+    .preloader-inner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .preloader-icon {
+      width: 100px;
+      height: 100px;
+      display: inline-block;
+      padding: 0px;
+    }
+
+    .preloader-icon span {
+      position: absolute;
+      display: inline-block;
+      width: 100px;
+      height: 100px;
+      border-radius: 100%;
+      background: #ff6b81;
+      animation: preloader-fx 1.6s linear infinite;
+    }
+
+    .preloader-icon span:last-child {
+      animation-delay: -0.8s;
+    }
+
+    @keyframes preloader-fx {
+      0% {
+        transform: scale(0, 0);
+        opacity: 0.5;
+      }
+
+      100% {
+        transform: scale(1, 1);
+        opacity: 0;
+      }
+    }
+
+    /* Skeleton Loading */
+    .skeleton {
+      background-color: var(--system-gray);
+      animation: pulse 1.5s infinite ease-in-out;
+      border-radius: 8px;
+    }
+
+    .skeleton-line {
+      margin-bottom: 8px;
+      background-color: var(--system-gray);
+      border-radius: 5px;
+      height: 1em;
+    }
+
+    .skeleton-line-long {
+      width: 95%;
+    }
+
+    .skeleton-line-medium {
+      width: 70%;
+    }
+
+    .skeleton-line-short {
+      width: 40%;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 0.6;
+      }
+
+      50% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0.6;
+      }
+    }
+
+
+    /* =================================================================
+       SECTION 5: FILTER BAR
+       ================================================================= */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 25px;
+      padding: 10px;
+      border-radius: 15px;
+
+      /* Glassmorphism */
+      background-color: rgba(255, 255, 255, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--soft-shadow);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .filter-item {
+      padding: 8px 15px;
+      border-radius: 20px;
+      background-color: #fff;
+      color: #333;
+      cursor: pointer;
+      font-size: 0.9em;
+      font-weight: 500;
+      border: 1px solid var(--system-gray);
+      transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .filter-item:hover {
+      background-color: #f0f0f0;
+    }
+
+    /* Filter Active Colors */
+    .filter-item.active {
+      color: #000;
+      font-weight: 600;
+      border-color: transparent;
+    }
+
+    .filter-item.active.all {
+      background-color: var(--filter-active-all);
+      color: #000;
+      border-color: var(--filter-active-all);
+    }
+
+    .filter-item.active.ชีวิต {
+      background-color: var(--filter-active-ชีวิต);
+      border-color: var(--filter-active-ชีวิต);
+    }
+
+    .filter-item.active.เทรด {
+      background-color: var(--filter-active-เทรด);
+      border-color: var(--filter-active-เทรด);
+    }
+
+    .filter-item.active.พัฒนาตนเอง {
+      background-color: var(--filter-active-พัฒนาตนเอง);
+      border-color: var(--filter-active-พัฒนาตนเอง);
+    }
+
+    .filter-item.active.พัฒนาทักษะ {
+      background-color: var(--filter-active-พัฒนาทักษะ);
+      border-color: var(--filter-active-พัฒนาทักษะ);
+    }
+
+    /* =================================================================
+       SECTION 6: MODAL & FORM STYLES
+       ================================================================= */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 100;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .modal-content {
+      background-color: #fefefe;
+      margin: 10% auto;
+      padding: 20px;
+      border-radius: var(--modal-radius);
+      max-width: 500px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .modal-content form {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-content textarea,
+    .modal-content input[type="text"],
+    .modal-content select {
+      padding: 10px;
+      margin-bottom: 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1em;
+    }
+
+    /* Buttons (General) */
+    .primary,
+    .secondary-btn {
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: opacity 0.2s;
+    }
+
+    /* Primary Button (Save/Update) */
+    .primary {
+      background-color: var(--ios-blue);
+      color: white;
+      border: none;
+    }
+
+    .primary:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .primary:disabled {
+      background-color: #aaa;
+      cursor: not-allowed;
+    }
+
+    /* Secondary Button (Cancel) */
+    .secondary-btn {
+      background: none;
+      border: none;
+      color: #ff3b30;
+      font-weight: 500;
+    }
+
+    .secondary-btn:hover {
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    /* =================================================================
+       SECTION 7: CUSTOM TOAST ALERT
+       ================================================================= */
+    .custom-alert {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+
+      /* Glassmorphism */
+      background-color: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+
+      color: #000;
+      padding: 12px 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease-out, top 0.3s ease-out;
+    }
+
+    .custom-alert.show {
+      opacity: 1;
+      visibility: visible;
+      top: 15px;
+    }
+
+    .custom-alert.success {
+      border-left: 5px solid #34c759;
+    }
+
+    .custom-alert.error {
+      border-left: 5px solid #ff3b30;
+    }
+
+    #alertIcon {
+      font-size: 1.3em;
+      line-height: 1;
+    }
+
+    /* =================================================================
+       SECTION 8: CUSTOM CONFIRM MODAL (Delete/General Use)
+       ================================================================= */
+    .custom-modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      z-index: 1050;
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .custom-modal-backdrop.active {
+      display: flex;
+    }
+
+    .custom-modal-dialog {
+      background-color: white;
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 8px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 1rem;
+      border-top: 1px solid #eee;
+      margin-top: 1rem;
+    }
+
+    /* General Button Styling for Custom Modal */
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+      margin-left: 0.5rem;
+      border: 1px solid transparent;
+    }
+
+    .btn-secondary {
+      color: #333;
+      background-color: #e9ecef;
+      border-color: #e9ecef;
+    }
+
+    .btn-secondary:hover {
+      background-color: #dae0e5;
+      border-color: #dae0e5;
+    }
+
+    .btn-danger {
+      color: white;
+      background-color: #dc3545;
+      border-color: #dc3545;
+    }
+
+    .btn-danger:hover {
+      background-color: #c82333;
+      border-color: #bd2130;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: #6c757d;
+      cursor: pointer;
+      line-height: 1;
+      opacity: 0.7;
+      padding: 0;
+      margin: 0;
+    }
+
+    .close-btn:hover {
+      opacity: 1;
+      color: #333;
+    }
+
+    /* =================================================================
+       SECTION 9: RESPONSIVE DESIGN (MEDIA QUERIES)
+       ================================================================= */
+
+    /* MOBILE JUMBO (400px - 599px) */
+    @media (min-width: 400px) and (max-width: 599px) {
+      .container {
+        padding: 20px 15px 50px 15px;
+      }
+
+      .quote-text {
+        font-size: 1.2em;
+      }
+
+      .card {
+        min-height: 250px;
+      }
+
+      .modal-content {
+        width: 90%;
+        margin: 50px auto;
+      }
+    }
+
+    /* TABLET / SMALL DESKTOP (>= 600px) - 2 Columns */
+    @media (min-width: 600px) {
+      .grid-container {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .quote-text {
+        font-size: 1.25em;
+      }
+
+      .modal-content {
+        margin: 5% auto;
+        width: auto;
+      }
+    }
+
+    /* LARGE DESKTOP (>= 1000px) - 3 Columns */
+    @media (min-width: 1000px) {
+      .grid-container {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .quote-text {
+        font-size: 1.3em;
+      }
+    }
+
+    /* -------------------------------------------
+   CSS สำหรับ Viewport Debugger (สำหรับ Debug)
+   ------------------------------------------- */
+    #viewport-debugger {
+      position: fixed;
+      /* ให้อยู่ด้านบนเสมอ */
+      bottom: 0;
+      left: 0;
+      z-index: 99999;
+      /* ให้แสดงอยู่เหนือทุกสิ่ง */
+      background-color: #2c3e50;
+      /* สีเข้มเพื่อให้เห็นชัด */
+      color: white;
+      padding: 5px 10px;
+      font-size: 14px;
+      font-family: monospace;
+      border-top-right-radius: 5px;
+      opacity: 0.9;
+      /* โปร่งใสเล็กน้อย */
+    }
+
+    /* สไตล์สำหรับตัวเลข */
+    #viewport-debugger span {
+      font-weight: bold;
+      color: #ffc107;
+      /* สีเหลืองสดใส */
+    }
+
+
+    .CuSignUpOverlay_v4ModalBg__58NNy,
+    .CuSignUpOverlay_v4ModalContentInner__3poxW {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      inline-size: 100%
+    }
+
+    .CuSignUpOverlay_v4ModalBg__58NNy {
+      block-size: auto;
+      min-block-size: 328px;
+      margin: auto;
+      padding: 56px;
+      border-radius: var(--radius-radius-18, 18px);
+      background: rgb(var(--color-white));
+      box-shadow: 0 0 1px 0 rgba(0, 0, 0, .27), 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1)
+    }
+
+    @media(max-width: 600px) {
+      .CuSignUpOverlay_v4ModalBg__58NNy {
+        padding: 32px
+      }
+    }
+
+    /* -------------------------------------------
+   กำหนด Font สำหรับปุ่ม (Buttons)
+   ------------------------------------------- */
+    button,
+    .action-btn {
+      /* รวมปุ่มที่สร้างจากแท็ก <button> และคลาส .action-btn */
+      font-family: "Noto Sans Thai", sans-serif;
+    }
+
+    /* หากคุณมี input type="submit" หรือ type="button" ที่ใช้เป็นปุ่ม */
+    input[type="submit"],
+    input[type="button"] {
+      font-family: "Noto Sans Thai", sans-serif;
+    }
+
+    /* -------------------------------------------
+   กำหนดสไตล์สำหรับ Placeholder
+   ------------------------------------------- */
+    input::placeholder,
+    textarea::placeholder {
+      /* 📌 กำหนด Font Family หลัก */
+      font-family: "Noto Sans Thai", sans-serif;
+
+      /* (Optional) กำหนดสีให้ดูจางลงเล็กน้อย */
+      /* color: rgba(0, 0, 0, 0.4); */
+
+      /* (Optional) กำหนดขนาด font */
+      /* font-size: 1em; */
+    }
+
+    /* สำหรับเบราว์เซอร์เก่าบางตัว (Legacy) */
+    input:-ms-input-placeholder,
+    textarea:-ms-input-placeholder {
+      font-family: "Noto Sans Thai", sans-serif;
+    }
+
+    /* สำหรับ Firefox เวอร์ชันเก่า */
+    input::-moz-placeholder,
+    textarea::-moz-placeholder {
+      font-family: "Noto Sans Thai", sans-serif;
+    }
+  </style>
+</head>
+
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Preloader -->
+  <div class="preloader">
+    <div class="preloader-inner">
+      <div class="preloader-icon">
+        <span></span>
+        <span></span>
+      </div>
+    </div>
+  </div>
+  <!-- /End Preloader -->
+
+  <div id="viewport-debugger">
+    W: <span></span>px | H: <span></span>px
+  </div>
+
+  <div id="customAlert" class="custom-alert">
+    <span id="alertIcon"></span>
+    <span id="alertMessage"></span>
+  </div>
+
+
+
+  <div class="custom-modal-backdrop" id="confirmationBackdrop">
+    <div class="custom-modal-dialog" id="confirmationModal">
+      <div class="custom-modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirmationModalLabel">ยืนยันการดำเนินการ</h5>
+          <button type="button" class="close-btn" onclick="closeCustomConfirmation()">×</button>
+        </div>
+        <div class="modal-body">
+          <p>คุณต้องการดำเนินการนี้หรือไม่?</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeCustomConfirmation()">ยกเลิก</button>
+          <button type="button" class="btn btn-danger" id="confirmActionButton">ตกลง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="container">
+    <div class="app-header">
+      <h1>Mission To The Moon</h1>
+      <button class="primary" onclick="openModal('postModal')">
+         New Post
+      </button>
+    </div>
+
+    <div id="filterBar" class="filter-bar">
+      <div class="filter-item active all" data-filter="all" onclick="filterByCategory(this, '')">ทั้งหมด</div>
+    </div>
+
+    <div id="quotesContainer" class="grid-container">
+    </div>
+
+    <div id="commentModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalQuoteText">ความเห็น</h3>
+          <button class="secondary-btn" style="border-width: 1px; border-color: red;" onclick="closeModal('commentModal')"><span style="font-size: 1.1em; color: red;">&#10006</span></button>
+        </div>
+
+        <div id="commentList" class="comment-list">
+        </div>
+
+        <form id="newCommentForm" style="margin-top: 15px;">
+          <input type="hidden" id="currentPostId">
+          <textarea id="commentInput" placeholder="เพิ่มความเห็นของคุณ..."></textarea>
+          <button type="submit" id="commentSubmitBtn" class="primary">ส่งความเห็น</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="postModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>โพสต์คำคมใหม่</h3>
+          <button class="secondary-btn" onclick="closeModal('postModal')">ยกเลิก</button>
+
+        </div>
+
+        <form id="postQuoteForm">
+          <textarea id="quoteText" name="quoteText" rows="5" placeholder="ใส่คำคมของคุณที่นี่..." required></textarea>
+
+          <select id="categorySelect" name="category" required>
+                    <option value="" disabled selected>เลือกหมวดหมู่</option>
+                    <option value="การใช้ชีวิต">ด้านการใช้ชีวิต</option>
+                    <option value="การเทรด">การเทรด</option>
+                    <option value="การพัฒนาตนเอง">การพัฒนาตนเอง</option>
+                    <option value="พัฒนาทักษะ">พัฒนาทักษะ</option>
+                </select>
+
+          <input type="text" id="tags" name="tags" placeholder="#Tag_อารมณ์ #เช่น #แรงบันดาลใจ">
+          <button form="postQuoteForm" type="submit" id="postBtn" class="primary" style="width: auto;">โพสต์</button>
+        </form>
+
+      </div>
+    </div>
+
+    <div id="editModal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <button class="secondary-btn" onclick="closeModal('editModal')">ยกเลิก</button>
+          <h3>แก้ไขคำคม</h3>
+          <button form="editQuoteForm" type="submit" id="updateBtn" class="primary" style="width: auto;">บันทึก</button>
+        </div>
+
+        <form id="editQuoteForm">
+          <input type="hidden" id="editQuoteId">
+          <textarea id="editQuoteText" name="editQuoteText" rows="5" placeholder="แก้ไขคำคม..." required></textarea>
+
+          <select id="editCategorySelect" name="editCategory" required>
+                    <option value="" disabled selected>เลือกหมวดหมู่</option>
+                    <option value="การใช้ชีวิต">ด้านการใช้ชีวิต</option>
+                    <option value="การเทรด">การเทรด</option>
+                    <option value="การพัฒนาตนเอง">การพัฒนาตนเอง</option>
+                    <option value="พัฒนาทักษะ">พัฒนาทักษะ</option>
+                </select>
+
+          <input type="text" id="editTags" name="editTags" placeholder="#Tag_อารมณ์ #เช่น #แรงบันดาลใจ">
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function toggleMobileMenu() {
+        const menu = document.getElementById('mobile-menu-list');
+        const body = document.body;
+
+        menu.classList.toggle('is-open');
+
+        // (Optional) ป้องกันการ Scroll ด้านหลังเมื่อเมนูเปิดอยู่
+        if (menu.classList.contains('is-open')) {
+            body.style.overflow = 'hidden';
+        } else {
+            body.style.overflow = 'auto';
+        }
+    }
+    window.onload = function () {
+        window.setTimeout(fadeout, 500);
+    }
+
+    function fadeout() {
+        document.querySelector('.preloader').style.opacity = '0';
+        document.querySelector('.preloader').style.display = 'none';
+    }
+    let allQuotes = []; 
+    let activeCategoryFilter = ''; 
+    // ฟังก์ชันตรวจสอบว่าเป็นอุปกรณ์มือถือหรือไม่ (เพื่อใช้ในการกำหนดพฤติกรรม)
+    function isMobileDevice() {
+        const userAgent = navigator.userAgent.toLowerCase();
+        const isMobileUA = /android|webos|iphone|ipod|blackberry|iemobile|opera mini/i.test(userAgent);
+        const isSmallScreen = window.innerWidth <= 768; 
+        return isMobileUA || isSmallScreen;
+    }
+
+    // --- UTILITY FUNCTIONS ---
+
+    function openModal(id) {
+        document.getElementById(id).style.display = 'block';
+        if (isMobileDevice()) {
+            document.getElementById('quoteText').focus();
+        }
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).style.display = 'none';
+    }
+
+    // ปิด Modal เมื่อคลิกนอก Modal
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal')) {
+            event.target.style.display = "none";
+        }
+    }
+    
+    // ฟังก์ชันเปิด/ปิดเมนู Popover
+    // ฟังก์ชันเปิด/ปิดเมนู Popover
+    function toggleOptionsMenu(button, event) {
+        event.stopPropagation(); // ป้องกันการปิดเมนูทันทีเมื่อคลิกปุ่ม
+        
+        // 1. ค้นหาเมนู (Element ถัดไปของปุ่มที่ถูกคลิก หรือ Element ลูกที่มี Class 'options-menu')
+        // สมมติว่า options-menu อยู่ใน Parent Node เดียวกับปุ่ม
+        const menu = button.parentNode.querySelector('.options-menu'); 
+        
+        if (!menu) return; // หากไม่พบเมนู ให้หยุดทำงาน
+
+        // 2. ปิดเมนูอื่นๆ ทั้งหมดก่อน
+        document.querySelectorAll('.options-menu').forEach(m => {
+            if (m !== menu) { // ถ้าไม่ใช่เมนูที่กำลังจะเปิด/ปิด ให้ปิดมัน
+                m.classList.remove('active');
+            }
+        });
+
+        // 3. เปิด/ปิดเมนูที่ถูกคลิก
+        menu.classList.toggle('active');
+    }
+
+    // ปิดเมนูเมื่อคลิกนอกเมนู
+    document.addEventListener('click', function(event) {
+        if (!event.target.closest('.edit-btn-top-container')) {
+            document.querySelectorAll('.options-menu').forEach(m => m.classList.remove('active'));
+        }
+    });
+
+    // --- DATA HANDLING (RENDER/LOAD) ---
+
+    function renderSkeleton(count) {
+        const container = document.getElementById('quotesContainer');
+        container.innerHTML = '';
+
+        const skeletonHTML = `
+          <div class="card skeleton" style="height: 250px;">
+            
+            <div class="metadata" style="margin-bottom: 15px;"> 
+              // <div class="profile-icon"></div> 
+              
+              <div class="header-text-group">
+                <div class="skeleton-line skeleton-line-short" style="width: 50%; height: 0.9em; margin-bottom: 5px;"></div>
+                <div class="skeleton-line skeleton-line-short" style="width: 30%; height: 0.7em;"></div>
+              </div>
+            </div>
+            
+            <div style="flex-grow: 1; margin-bottom: 15px;"></div> 
+            
+            <div class="action-bar" style="margin-top: auto;">
+                <div class="metadata" style="border-top: none; margin-bottom: 0;">
+                    <div class="skeleton-line skeleton-line-short" style="width: 40%; height: 1em; border-radius: 5px; margin-bottom: 10px;"></div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-start; gap: 15px;">
+                    <div class="skeleton-line skeleton-line-short" style="width: 35%; height: 1.2em; border-radius: 10px;"></div>
+                    <div class="skeleton-line skeleton-line-short" style="width: 35%; height: 1.2em; border-radius: 10px;"></div>
+                </div>
+            </div>
+          </div>
+        `;
+        
+        let htmlContent = '';
+        const gridColumns = window.innerWidth >= 768 ? 2 : 1;
+        for (let i = 0; i < gridColumns * 3; i++) { 
+            htmlContent += skeletonHTML;
+        }
+        container.innerHTML = htmlContent;
+    }
+
+    /**
+ * Escapes characters that are problematic in HTML attributes, 
+ * especially within an onclick handler surrounded by single quotes.
+ */
+function escapeHtmlAttribute(s) {
+    if (typeof s !== 'string') return s; // ไม่ต้องทำอะไรถ้าไม่ใช่ string
+    return s.replace(/'/g, '\\\'') // Escape single quotes: ' -> \'
+              .replace(/"/g, '&quot;') // Escape double quotes: " -> &quot; (หรือใช้ \\" ถ้าจำเป็น)
+              .replace(/\n/g, '\\n') // Escape newline: \n -> \n
+              .replace(/\r/g, ''); // ลบ carriage return
+}
+
+
+    function createCardHTML(quote) {
+      console.log('createCardHTML List:', quote);
+      const tagsHtml = quote.tags.split('#').filter(t => t.trim() !== '').map(tag => `<span>#${tag.trim()}</span>`).join('');
+      const isLiked = (quote.likes || 0) > 0; 
+      const likeClass = isLiked ? 'liked' : '';
+      const likeText = `ถูกใจ (${quote.likes || 0})`;
+      const commentTitleText = `แสดงความเห็น`
+      
+      
+      let categoryClass = '';
+      if (quote.category) {
+          const categoryMap = {
+              'การใช้ชีวิต': 'ชีวิต',
+              'การเทรด': 'เทรด',
+              'การพัฒนาตนเอง': 'พัฒนาตนเอง',
+              'พัฒนาทักษะ': 'พัฒนาทักษะ'
+          };
+          categoryClass = categoryMap[quote.category] || '';
+      }
+      
+      // const timestamp = quote.timestamp ? quote.timestamp.substring(0, 16) : 'N/A';
+      let timestampDisplay = 'N/A';
+        if (quote.timestamp) {
+          try {
+              const date = new Date(quote.timestamp);
+              // ใช้ toLocaleString เพื่อแสดงวันที่และเวลาตามเขตเวลาของผู้ใช้
+              timestampDisplay = date.toLocaleString('th-TH', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric', 
+                  hour: '2-digit', 
+                  minute: '2-digit' 
+              }).replace('น.', ''); // ลบ 'น.' ออกเพื่อให้ดูสะอาดขึ้น
+          } catch (e) {
+              timestampDisplay = 'Invalid Date';
+          }
+        }
+      // ใช้ฟังก์ชัน escapeHtmlAttribute เพื่อเตรียมข้อมูล
+    const escapedId = escapeHtmlAttribute(quote.id);
+    const escapedQuoteText = escapeHtmlAttribute(quote.quote);
+    const escapedCategory = escapeHtmlAttribute(quote.category);
+    // ตรวจสอบและเตรียม tags
+    const escapedTags = escapeHtmlAttribute(quote.tags || ''); 
+        
+      const editParams = `'${quote.id}', '${escapedQuoteText}', '${escapedCategory}', '${escapedTags}'`;
+
+      return `
+        <div class="card ${categoryClass}" data-category="${quote.category}">
+          
+          <div class="edit-btn-top-container">
+              <button class="edit-btn-top" onclick="toggleOptionsMenu(this, event)">
+                ⋮
+              </button>
+              <div class="options-menu" id="optionsMenu_'${quote.id}'" onclick="event.stopPropagation()">
+                  <button onclick="openEditModal(${editParams}); toggleOptionsMenu(this, event)">
+                      <i class="fa fa-pencil-square-o" style="font-size: 1.1em;"></i> แก้ไข
+                  </button>
+                  <button class="delete" onclick="handleDeleteConfirmation('${quote.id}','${escapedQuoteText}'); closeAllOptionMenus(event);">
+                      <i class="fa fa-trash" style="font-size: 1.1em;"></i> ลบ
+                  </button>
+              </div>
+          </div>
+          
+          <div class="metadata">
+            
+            <div class="profile-icon"></div> 
+            
+            <div class="header-text-group">
+                <div class="header-top-line">
+                    ${quote.category} 
+                    <span style="font-weight: 400; color: var(--ios-blue); margin-left: 5px; cursor: pointer;">• ติดตาม</span>
+                </div>
+                <p class="timestamp-text">${timestampDisplay} <span style="margin-left: 5px;">• 🔒</span></p> 
+            </div>
+          </div>
+          
+          <p class="quote-text">"${quote.quote}"</p>
+          
+          <div class="metadata" style="border-top: none; margin-bottom: 0;">
+            <div class="tags">${tagsHtml}</div>
+          </div>
+          
+          <div class="action-bar">
+            <div class="action-btn" onclick="handleLike(this, '${quote.id}')">
+              <i class="fa fa-heart like-icon ${likeClass}"></i>
+              <span class="like-count">${likeText}</span>
+            </div>
+            <div class="action-btn" onclick="handleComment('${quote.id}', '${escapedQuoteText}')">
+              <i class="fa fa-comments-o" style="font-size: 1.4em;"></i>${commentTitleText}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ฟังก์ชันนี้ใช้สำหรับปิดเมนูทั้งหมดเมื่อมีการเลือก action
+    function closeAllOptionMenus(event) {
+        // 1. ค้นหาเมนูที่ active ทั้งหมด
+        document.querySelectorAll('.options-menu.active').forEach(menu => {
+            // 2. ปิดเมนูนั้น
+            menu.classList.remove('active');
+        });
+        if (event) event.stopPropagation();
+    }
+
+    // **ฟังก์ชันปิดเมนูเมื่อคลิกนอกพื้นที่ (สำคัญมาก)**
+    document.addEventListener('click', function(event) {
+        // ปิดเมนูทั้งหมดเมื่อคลิกนอกปุ่มเปิดเมนู
+        if (!event.target.closest('.edit-btn-top-container')) {
+            closeAllOptionMenus();
+        }
+    });
+
+    function renderQuotes(quotes) {
+        const container = document.getElementById('quotesContainer');
+        container.innerHTML = '';
+        if (!quotes || quotes.length === 0) {
+            container.innerHTML = '<p style="text-align: center; color: white;">ไม่พบคำคม</p>';
+            return;
+        }
+
+        quotes.forEach(quote => {
+            container.innerHTML += createCardHTML(quote);
+        });
+    }
+
+    // --- FILTERING ---
+    
+    function populateFilters(quotes) {
+      const filterBar = document.getElementById('filterBar');
+      Array.from(filterBar.children).forEach(child => {
+          if (child.dataset.filter !== 'all') child.remove();
+      });
+      
+      const allButton = document.querySelector('.filter-item[data-filter="all"]');
+      if (allButton) {
+          allButton.classList.add('all');
+      }
+
+      const categoryMap = {
+          'การใช้ชีวิต': 'ชีวิต',
+          'การเทรด': 'เทรด',
+          'การพัฒนาตนเอง': 'พัฒนาตนเอง',
+          'พัฒนาทักษะ': 'พัฒนาทักษะ'
+      };
+
+      const uniqueCategories = [...new Set(quotes.map(q => q.category))].filter(Boolean).sort();
+      
+      uniqueCategories.forEach(cat => {
+        const item = document.createElement('div');
+        item.className = 'filter-item';
+        item.textContent = cat;
+        item.dataset.filter = cat;
+        
+        const categoryClass = categoryMap[cat] || '';
+        if (categoryClass) {
+            item.classList.add(categoryClass);
+        }
+
+        item.onclick = function() { filterByCategory(this, cat); };
+        filterBar.appendChild(item);
+      });
+    }
+    
+    function filterByCategory(element, category) {
+        document.querySelectorAll('.filter-item').forEach(el => {
+            el.classList.remove('active');
+        });
+        
+        element.classList.add('active');
+        
+        activeCategoryFilter = category;
+        filterQuotes();
+    }
+
+    function filterQuotes() {
+        let filtered = allQuotes;
+        if (activeCategoryFilter !== '') {
+            filtered = allQuotes.filter(quote => quote.category === activeCategoryFilter);
+        }
+        renderQuotes(filtered);
+    }
+    
+    // --- APP SCRIPT CALLS ---
+
+    function loadQuotes() {
+        renderSkeleton(1); 
+        google.script.run
+            .withSuccessHandler(function(quotes) {
+                allQuotes = quotes; 
+                populateFilters(allQuotes);
+                filterQuotes(); 
+            })
+            .withFailureHandler(function(error) {
+                document.getElementById('quotesContainer').innerHTML = '<p style="text-align: center; color: red;">Failed to load quotes: ' + error + '</p>';
+            })
+            .getQuotes(); 
+    }
+    
+    // Function for Post New Quote
+    document.getElementById('postQuoteForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('postBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังโพสต์...';
+
+      const formData = {
+        quoteText: document.getElementById('quoteText').value,
+        category: document.getElementById('categorySelect').value,
+        tags: document.getElementById('tags').value,
+      };
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+          showCustomAlert(response.message, 'success');
+          closeModal('postModal'); 
+          document.getElementById('postQuoteForm').reset();
+          loadQuotes(); 
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'โพสต์';
+        })
+        .withFailureHandler(function(error) {
+          showCustomAlert("เกิดข้อผิดพลาดในการโพสต์: " + error, 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'โพสต์';
+        })
+        .postQuote(formData); 
+    });
+
+    // Function for Update Quote
+    document.getElementById('editQuoteForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('updateBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'กำลังบันทึก...';
+      
+      const formData = {
+        id: document.getElementById('editQuoteId').value,
+        quoteText: document.getElementById('editQuoteText').value,
+        category: document.getElementById('editCategorySelect').value,
+        tags: document.getElementById('editTags').value,
+      };
+
+      google.script.run
+        .withSuccessHandler(function(response) {
+          showCustomAlert(response.message, 'success');
+          closeModal('editModal'); 
+          loadQuotes(); 
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'บันทึก';
+        })
+        .withFailureHandler(function(error) {
+          // alert("เกิดข้อผิดพลาดในการบันทึก: " + error);
+          showCustomAlert("เกิดข้อผิดพลาดในการบันทึก: " + error, 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'บันทึก';
+        })
+        .updateQuote(formData); 
+    });
+    
+    // ในส่วน <script> ของ Demo.html
+
+/**
+ * ฟังก์ชันเริ่มต้นการลบ: แทนที่ confirm() ด้วย showCustomConfirmation()
+ * @param {string} quoteId - Firebase ID ของคำคมที่จะลบ
+ */
+function handleDeleteConfirmation(quoteId,quote) {
+    // 1. ปิดเมนู Options ทั้งหมด
+    closeAllOptionMenus(); 
+    
+    // 2. เรียกใช้ Custom Confirmation Box
+    showCustomConfirmation(
+        'ยืนยันการลบคำคม', // Title
+        `คุณต้องการลบคำคม \n"${quote}"\n หรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้`, // Message
+        
+        // 3. Callback Function: จะถูกเรียกเมื่อผู้ใช้กด "ตกลง"
+        function() {
+            handleDelete(quoteId); // เรียกฟังก์ชันลบจริง
+        }
+    );
+}
+
+/**
+ * ฟังก์ชันเรียก Apps Script เพื่อทำการลบจริง
+ * @param {string} quoteId - Firebase ID ของคำคมที่จะลบ
+ */
+function handleDelete(quoteId) {
+    // showLoading(); // ถ้ามีฟังก์ชันแสดง Loading
+
+    google.script.run
+        .withSuccessHandler(function(response) {
+            // hideLoading(); // ซ่อน Loading
+
+            if (response.success) {
+                showCustomAlert(response.message, 'success');
+                
+                // ลบ Card นั้นออกจาก DOM ทันที
+                const cardElement = document.querySelector(`.card[data-id="${quoteId}"]`);
+                if (cardElement) {
+                    cardElement.remove();
+                }
+                
+                // หากไม่มีฟังก์ชัน closeAllOptionMenus, อาจต้องเรียกตรงนี้
+            } else {
+                showCustomAlert('เกิดข้อผิดพลาดในการลบ: ' + response.message, 'error');
+            }
+        })
+        .withFailureHandler(function(error) {
+            // hideLoading();
+            showCustomAlert('ล้มเหลวในการเชื่อมต่อกับ Server: ' + error, 'error');
+        })
+        .deleteQuote(quoteId); // <--- เรียกฟังก์ชันใน Code.gs
+}
+
+    /**
+ * ฟังก์ชันเปิด Modal และเติมข้อมูลสำหรับแก้ไข
+ * @param {string} id - ID ของโพสต์จาก Firebase
+ * @param {string} quoteText - ข้อความคำคม
+ * @param {string} category - หมวดหมู่
+ * @param {string} tags - Tags
+ */
+function openEditModal(id, quoteText, category, tags) {
+    // 1. ทำให้ Modal แสดง (ใช้ ID ที่คุณกำหนดคือ 'editModal')
+    const modalElement = document.getElementById('editModal');
+    if (modalElement) {
+        modalElement.style.display = 'block'; // หรือเปลี่ยน Class ตามที่คุณใช้เปิด Modal
+    }
+
+    // 2. เติมข้อมูลลงใน Input Field
+    
+    // ตั้งค่า ID (Hidden Input)
+    document.getElementById('editQuoteId').value = id;         
+    
+    // ตั้งค่า Quote Text
+    document.getElementById('editQuoteText').value = quoteText;
+
+    // ตั้งค่า Category
+    // 🚨 แก้ไขตรงนี้: ใช้ ID ที่มีอยู่จริงใน HTML
+    const categorySelect = document.getElementById('editCategorySelect');
+    if (categorySelect) {
+        categorySelect.value = category; 
+    } else {
+        console.error("Element ID 'editCategorySelect' not found!"); // ช่วยในการ Debug
+    }
+    
+    // ตั้งค่า Tags
+    document.getElementById('editTags').value = tags || '';
+
+    if (isMobileDevice()){
+      document.getElementById('editQuoteText').focus();
+    }
+}
+
+    // Function for Like
+    function handleLike(element, id) {
+        google.script.run
+            .withSuccessHandler(function(response) {
+                if (response.success) {
+                    const likeTextElement = element.querySelector('.like-count');
+                    const likeIcon = element.querySelector('.like-icon');
+                    
+                    // อัพเดต UI
+                    likeTextElement.textContent = `ถูกใจ (${response.newLikes})`;
+                    likeIcon.classList.add('liked'); // เปลี่ยนสีไอคอน
+                } else {
+                    showCustomAlert(response.message, 'success');
+                }
+            })
+            .withFailureHandler(function(error) {
+                showCustomAlert("เกิดข้อผิดพลาดในการกดถูกใจ: " + error,'error');
+            })
+            .recordLike(id);
+    }
+
+    // Function for Like
+// function handleLike(element, id) {
+//     const likeIcon = element.querySelector('.like-icon');
+    
+//     // 1. [แอนิเมชัน] ลบคลาสแอนิเมชันเก่าออกก่อน (เพื่อให้แอนิเมชันสามารถเล่นซ้ำได้)
+//     likeIcon.classList.remove('liked-animation');
+
+//     google.script.run
+//         .withSuccessHandler(function(response) {
+//             if (response.success) {
+//                 const likeTextElement = element.querySelector('.like-count');
+                
+//                 // อัพเดตจำนวน Like
+//                 likeTextElement.textContent = `ถูกใจ (${response.newLikes})`;
+                
+//                 // 💡 การจัดการสถานะ Like/Unlike ที่สมบูรณ์
+//                 // สมมติว่า Server (recordLike) ส่ง response.isLiked (true/false) กลับมา
+//                 if (response.isLiked) {
+//                     likeIcon.classList.add('liked'); // เปลี่ยนสีไอคอนเป็นสีแดง
+                    
+//                     // 2. [แอนิเมชัน] เพิ่มคลาสแอนิเมชันเมื่อกด Like สำเร็จ
+//                     likeIcon.classList.add('liked-animation');
+                    
+//                     // 3. [แอนิเมชัน] ตั้งเวลาลบคลาสแอนิเมชันออก (0.45 วินาที)
+//                     setTimeout(() => {
+//                         likeIcon.classList.remove('liked-animation');
+//                     }, 450); 
+                    
+//                 } else {
+//                     // ถ้าเป็นการกด Unlike (เปลี่ยนสีไอคอนกลับเป็นสีเทา)
+//                     likeIcon.classList.remove('liked');
+//                 }
+                
+//             } else {
+//                 showCustomAlert(response.message, 'error');
+//             }
+//         })
+//         .withFailureHandler(function(error) {
+//             showCustomAlert("เกิดข้อผิดพลาดในการกดถูกใจ: " + error,'error');
+//         })
+//         .recordLike(id);
+// }
+
+    /**
+ * เปิด Modal แสดงความคิดเห็นและโหลดความคิดเห็นสำหรับโพสต์ที่ระบุ
+ * @param {string} id - Firebase ID (string) ของคำคม
+ * @param {string} quoteText - ข้อความคำคม
+ */
+function handleComment(id, quoteText) {
+    // 1. ตรวจสอบและแสดง Modal
+    
+    const commentModal = document.getElementById('commentModal');
+    if (commentModal) {
+        // แนะนำให้ใช้ classList.add('active') และ CSS สำหรับการแสดงผล 
+        // แทนการใช้ style.display เพื่อให้สามารถเพิ่ม Animation ได้
+        // commentModal.classList.add('active'); 
+        
+        // แต่ถ้าใช้แบบเดิม:
+        commentModal.style.display = 'block'; 
+        
+        // เพื่อป้องกันการ Scroll เมื่อ Modal เปิด
+        document.body.classList.add('modal-open'); 
+    }
+
+    // 2. แสดงข้อความคำคมที่กำลังแสดงความคิดเห็น
+    const modalQuoteText = document.getElementById('modalQuoteText');
+    if (modalQuoteText) {
+         // ใช้ quoteText ที่ถูก JSON.stringify() มาจาก createCardHTML
+         modalQuoteText.textContent = `หัวข้อ: "${quoteText}"`; 
+    }
+
+    // 3. เก็บ ID ของโพสต์ปัจจุบันไว้ใน hidden input (ถ้ามี)
+    const currentPostId = document.getElementById('currentPostId');
+    if (currentPostId) {
+        currentPostId.value = id;
+    }
+
+    if (isMobileDevice()) {
+        document.getElementById('commentInput').focus();
+    }
+
+    // 4. โหลดความคิดเห็น (ต้องแน่ใจว่าฟังก์ชันนี้ถูกกำหนดไว้แล้ว)
+    loadComments(id);
+}
+
+    // ฟังก์ชันช่วยจัดรูปแบบ Timestamp
+function formatTimestamp(isoTimestamp) {
+    if (!isoTimestamp) return 'ไม่ระบุเวลา';
+    try {
+        const date = new Date(isoTimestamp);
+        // แสดงรูปแบบวันที่และเวลาที่คนไทยอ่านง่าย
+        return date.toLocaleString('th-TH', { 
+            year: 'numeric', 
+            month: 'short', 
+            day: 'numeric', 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+    } catch (e) {
+        return 'Invalid Date';
+    }
+}
+
+
+// ฟังก์ชันโหลด Comment จาก Apps Script (ปรับปรุง)
+function loadComments(postId) {
+    console.log('Attempting to load comments for Post ID:', postId); // Debug: ตรวจสอบ ID
+    
+    const commentList = document.getElementById('commentList');
+    if (!commentList) {
+        console.error('Element with ID "commentList" not found.');
+        return;
+    }
+    
+    commentList.innerHTML = '<p style="text-align: center; color: #888;">กำลังโหลดความเห็น...</p>';
+    
+    google.script.run
+        .withSuccessHandler(function(comments) {
+            commentList.innerHTML = ''; // เคลียร์ข้อความ "กำลังโหลด"
+             console.log('load comments for Post ID:', comments); // Debug: ตรวจสอบ ID
+            
+            // 📌 ตรวจสอบความถูกต้องของข้อมูลที่ได้รับ
+            if (!Array.isArray(comments) || comments.length === 0) {
+                commentList.innerHTML = '<p style="color:#999; text-align: center;">ยังไม่มีความเห็น</p>';
+                return;
+            }
+            
+            comments.forEach(c => {
+                const item = document.createElement('div');
+                item.className = 'comment-item';
+                
+                // 📌 ใช้ฟังก์ชัน formatTimestamp ที่ปรับปรุงแล้ว
+                const formattedTime = formatTimestamp(c.timestamp); 
+                
+                item.innerHTML = `
+                    <div class="comment-author">ผู้ใช้ (TBD)</div>
+                    <div class="comment-text">${c.text}</div> 
+                    <small class="comment-time">(${formattedTime})</small>
+                `;
+                commentList.appendChild(item);
+            });
+        })
+        .withFailureHandler(function(error) {
+            console.error('Apps Script Error during comment load:', error);
+            commentList.innerHTML = `<p style="color:red; text-align: center;">❌ โหลด Comment ไม่สำเร็จ: ${error}</p>`;
+        })
+        .getComments(postId);
+}
+
+    // จัดการการส่ง Comment ใหม่
+    document.getElementById('newCommentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const postId = document.getElementById('currentPostId').value;
+        const commentInput = document.getElementById('commentInput');
+        const commentText = commentInput.value;
+        
+        if (!commentText.trim()) return;
+
+        const commentSubmitBtn = document.getElementById('commentSubmitBtn');
+        commentSubmitBtn.disabled = true;
+        commentSubmitBtn.textContent = 'กำลังส่ง...';
+
+        google.script.run
+            .withSuccessHandler(function(response) {
+                showCustomAlert(response.message, 'success');
+                closeModal('commentModal')
+                commentInput.value = ''; // ล้างช่อง
+                loadComments(postId); // โหลด Comment ใหม่
+                commentSubmitBtn.disabled = false;
+                commentSubmitBtn.textContent = 'ส่งความเห็น';
+            })
+            .withFailureHandler(function(error) {
+                showCustomAlert("เกิดข้อผิดพลาดในการส่งความเห็น: " + error,'error');
+                commentSubmitBtn.disabled = false;
+                commentSubmitBtn.textContent = 'ส่งความเห็น';
+            })
+            .saveComment(postId, commentText);
+    });
+    // --- CUSTOM ALERT FUNCTION ---
+
+function showCustomAlert(message, type = 'success') {
+    const alertBox = document.getElementById('customAlert');
+    const alertMessage = document.getElementById('alertMessage');
+    const alertIcon = document.getElementById('alertIcon');
+
+    // ตั้งค่าข้อความและสไตล์
+    alertMessage.textContent = message;
+    alertBox.classList.remove('success', 'error');
+    alertBox.classList.add(type);
+
+    // กำหนด Icon
+    if (type === 'success') {
+        alertIcon.innerHTML = '✅';
+    } else if (type === 'error') {
+        alertIcon.innerHTML = '❌';
+    } else {
+        alertIcon.innerHTML = '🔔';
+    }
+    
+    // แสดง Alert
+    alertBox.classList.add('show');
+
+    // ซ่อน Alert โดยอัตโนมัติหลังจาก 3 วินาที
+    setTimeout(() => {
+        alertBox.classList.remove('show');
+    }, 3000);
+}
+
+// *** ฟังก์ชัน Custom Confirmation (ต้องสร้างเพิ่ม) ***
+// Function to close the custom confirmation modal
+function closeCustomConfirmation() {
+    const backdrop = document.getElementById('confirmationBackdrop');
+    if (backdrop) {
+        backdrop.classList.remove('active');
+    }
+}
+
+/**
+ * แสดงกล่องยืนยันแบบ Custom UI (Vanilla JS)
+ * @param {string} title - หัวข้อ
+ * @param {string} message - ข้อความแจ้งเตือน
+ * @param {function} onConfirm - Callback function เมื่อผู้ใช้กด "ตกลง"
+ */
+function showCustomConfirmation(title, message, onConfirm) {
+    const backdrop = document.getElementById('confirmationBackdrop');
+    const modal = document.getElementById('confirmationModal');
+    
+    if (!backdrop || !modal) {
+        console.error("Custom Modal elements not found. Falling back to native confirm.");
+        if (confirm(title + '\n <b>' + message +'</b>')) {
+            onConfirm();
+        }
+        return; 
+    }
+    
+    // 1. ค้นหา Elements ภายใน Modal
+    const modalTitle = modal.querySelector('.modal-title');
+    const modalBody = modal.querySelector('.modal-body p');
+    const confirmBtn = modal.querySelector('#confirmActionButton'); 
+
+    // 2. กำหนดข้อความ
+    if (modalTitle) modalTitle.textContent = title;
+    if (modalBody) modalBody.textContent = message;
+
+    // 3. กำหนด Action สำหรับปุ่ม "ตกลง"
+    confirmBtn.onclick = null; 
+    confirmBtn.onclick = function() {
+        // ซ่อน Modal
+        closeCustomConfirmation();
+        // เรียก Callback Function
+        onConfirm(); 
+    };
+
+    // 4. แสดง Modal
+    backdrop.classList.add('active');
+}
+
+// ฟังก์ชันสำหรับแสดงขนาดหน้าจอ
+function updateViewportSize() {
+    // window.innerWidth/innerHeight คือขนาด Viewport (CSS Pixels)
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    
+    const debuggerElement = document.getElementById('viewport-debugger');
+    if (debuggerElement) {
+        // อัพเดตค่าใน HTML
+        const spans = debuggerElement.querySelectorAll('span');
+        if (spans.length >= 2) {
+            spans[0].textContent = width;
+            spans[1].textContent = height;
+        }
+    }
+}
+
+// 1. เรียกใช้ครั้งแรกเมื่อโหลดหน้า
+updateViewportSize();
+
+// 2. เรียกใช้เมื่อมีการปรับขนาดหน้าจอ (รวมถึงการหมุนหน้าจอมือถือ)
+window.addEventListener('resize', updateViewportSize);
+
+// 3. (Optional) เรียกใช้เมื่อมีการเลื่อน (เผื่อ Safari มีปัญหาในการอัพเดต)
+window.addEventListener('scroll', updateViewportSize);
+
+// *** ฟังก์ชัน showToast (ใช้สำหรับแจ้งเตือนสำเร็จ/ล้มเหลว) ***
+// (ใช้โค้ด showToast เดิมของคุณ)
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', loadQuotes);
+
+
+  </script>
+
+</body>
+
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraderSystem - ทดสอบระบบ</title>
+    <style>
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f7fafc;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            background: #0ea5a4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        button:hover {
+            background: #0d9488;
+        }
+
+        #status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f0f9ff;
+            border-left: 4px solid #0ea5a4;
+        }
+
+        .success {
+            background: #f0fdf4 !important;
+            border-color: #22c55e !important;
+        }
+
+        .error {
+            background: #fef2f2 !important;
+            border-color: #ef4444 !important;
+        }
+
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="card">
+        <h1 style="margin-top:0; color:#0ea5a4;">🎯 TraderSystem</h1>
+        <p>ระบบบันทึกการเทรดและจิตใจ</p>
+
+        <button onclick="testLogin()">🔐 ทดสอบ Login (Emulator)</button>
+        <button onclick="testAddEntry()">📝 ทดสอบบันทึกข้อมูล</button>
+        <button onclick="testReadData()">📖 ทดสอบอ่านข้อมูล</button>
+
+        <div id="status"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, connectAuthEmulator, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, connectFirestoreEmulator, collection, addDoc, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDv8HE3Ixj52hgdeW8A8bmr0SkkNCsfdkA",
+            authDomain: "fir-realtimeweb-8ce12.firebaseapp.com",
+            databaseURL: "https://fir-realtimeweb-8ce12.firebaseio.com",
+            projectId: "fir-realtimeweb-8ce12",
+            storageBucket: "fir-realtimeweb-8ce12.firebasestorage.app",
+            messagingSenderId: "711975625932",
+            appId: "1:711975625932:web:ea6327ae41a98573ab8e69"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // เชื่อมต่อกับ Emulator
+        try {
+            connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
+            connectFirestoreEmulator(db, 'localhost', 8081);
+            showStatus('✅ เชื่อมต่อ Emulator สำเร็จ', 'success');
+        } catch (e) {
+            showStatus('⚠️ เชื่อมต่อ Emulator: ' + e.message, 'error');
+        }
+
+        function showStatus(msg, type = '') {
+            const div = document.getElementById('status');
+            div.className = type;
+            div.innerHTML = '<pre>' + msg + '</pre>';
+        }
+
+        window.testLogin = async function () {
+            try {
+                showStatus('กำลัง Login...');
+                const result = await signInAnonymously(auth);
+                showStatus('✅ Login สำเร็จ!\n\nUser ID: ' + result.user.uid, 'success');
+            } catch (e) {
+                showStatus('❌ Login ล้มเหลว:\n' + e.message, 'error');
+            }
+        };
+
+        window.testAddEntry = async function () {
+            try {
+                showStatus('กำลังบันทึกข้อมูล...');
+                const docRef = await addDoc(collection(db, 'test_entries'), {
+                    message: 'ทดสอบระบบ',
+                    timestamp: serverTimestamp(),
+                    emotion: 'FOMO',
+                    situation: 'ทดสอบการบันทึก'
+                });
+                showStatus('✅ บันทึกสำเร็จ!\n\nDocument ID: ' + docRef.id, 'success');
+            } catch (e) {
+                showStatus('❌ บันทึกล้มเหลว:\n' + e.message, 'error');
+            }
+        };
+
+        window.testReadData = async function () {
+            try {
+                showStatus('กำลังอ่านข้อมูล...');
+                const querySnapshot = await getDocs(collection(db, 'test_entries'));
+                let data = [];
+                querySnapshot.forEach((doc) => {
+                    data.push({ id: doc.id, ...doc.data() });
+                });
+                showStatus('✅ อ่านข้อมูลสำเร็จ!\n\nจำนวน: ' + data.length + ' รายการ\n\n' + JSON.stringify(data, null, 2), 'success');
+            } catch (e) {
+                showStatus('❌ อ่านข้อมูลล้มเหลว:\n' + e.message, 'error');
+            }
+        };
+    </script>
+</body>
+
+</html>
